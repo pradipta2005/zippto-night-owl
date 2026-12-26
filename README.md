@@ -204,5 +204,5 @@ Original competition datasets (`data/raw/`) and row-level processed datasets (`d
 
 ## Links
 
-- **Live Dashboard:** *[Link coming soon — add Streamlit Community Cloud URL after deployment]*
-- **Public Report / CFO Memo:** *[Link coming soon — or view [`reports/cfo_memo.md`](reports/cfo_memo.md) in this repository]*
+- **Live Dashboard:** https://zippto-night-owl-j8kknfcjiipqcev2mjf8yd.streamlit.app/
+- **Public Report / CFO Memo:** [`reports/cfo_memo.md`](reports/cfo_memo.md)
