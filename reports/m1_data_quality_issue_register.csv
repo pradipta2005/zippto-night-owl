@@ -1,0 +1,7 @@
+issue,rows_affected,before,after,fix
+Duplicate order IDs,3702,340249,336547,Deduplicate by order_id; prefer app records
+Exact duplicate rows,1133,340249,339116,Identify identical repeated rows
+City spelling variations,101201,13,4,Use stores.csv as canonical city mapping
+UTC timestamps,102224,340249,336547,Convert legacy_pos UTC timestamps to IST
+Test orders,917,336547,335647,Remove is_test=True after deduplication
+Negative refund transactions,10005,10128,10005,Preserve separately and link using -R suffix

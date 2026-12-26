@@ -1,0 +1,86 @@
+stage,column,missing_rows,percentage
+Raw,order_id,0,0.0
+Raw,customer_id,0,0.0
+Raw,store_id,0,0.0
+Raw,rider_id,0,0.0
+Raw,city,0,0.0
+Raw,created_at,0,0.0
+Raw,source_system,0,0.0
+Raw,status,0,0.0
+Raw,gmv,0,0.0
+Raw,discount,0,0.0
+Raw,delivery_fee,0,0.0
+Raw,promo_code,280899,82.5569
+Raw,promised_minutes,0,0.0
+Raw,delivered_minutes,18921,5.5609
+Raw,is_test,0,0.0
+Raw,_raw_row_number,0,0.0
+Raw,created_at_raw,0,0.0
+Raw,is_utc_stamped,0,0.0
+Raw,created_at_ist,0,0.0
+Raw,_source_priority,0,0.0
+After deduplication,order_id,0,0.0
+After deduplication,customer_id,0,0.0
+After deduplication,store_id,0,0.0
+After deduplication,rider_id,0,0.0
+After deduplication,city,0,0.0
+After deduplication,created_at,0,0.0
+After deduplication,source_system,0,0.0
+After deduplication,status,0,0.0
+After deduplication,gmv,0,0.0
+After deduplication,discount,0,0.0
+After deduplication,delivery_fee,0,0.0
+After deduplication,promo_code,277807,82.5463
+After deduplication,promised_minutes,0,0.0
+After deduplication,delivered_minutes,18696,5.5552
+After deduplication,is_test,0,0.0
+After deduplication,_raw_row_number,0,0.0
+After deduplication,created_at_raw,0,0.0
+After deduplication,is_utc_stamped,0,0.0
+After deduplication,created_at_ist,0,0.0
+After deduplication,_source_priority,0,0.0
+After deduplication,city_clean,0,0.0
+After test removal,order_id,0,0.0
+After test removal,customer_id,0,0.0
+After test removal,store_id,0,0.0
+After test removal,rider_id,0,0.0
+After test removal,city,0,0.0
+After test removal,created_at,0,0.0
+After test removal,source_system,0,0.0
+After test removal,status,0,0.0
+After test removal,gmv,0,0.0
+After test removal,discount,0,0.0
+After test removal,delivery_fee,0,0.0
+After test removal,promo_code,277075,82.5495
+After test removal,promised_minutes,0,0.0
+After test removal,delivered_minutes,18666,5.5612
+After test removal,is_test,0,0.0
+After test removal,_raw_row_number,0,0.0
+After test removal,created_at_raw,0,0.0
+After test removal,is_utc_stamped,0,0.0
+After test removal,created_at_ist,0,0.0
+After test removal,_source_priority,0,0.0
+After test removal,city_clean,0,0.0
+Delivered orders,order_id,0,0.0
+Delivered orders,customer_id,0,0.0
+Delivered orders,store_id,0,0.0
+Delivered orders,rider_id,0,0.0
+Delivered orders,city,0,0.0
+Delivered orders,created_at,0,0.0
+Delivered orders,source_system,0,0.0
+Delivered orders,status,0,0.0
+Delivered orders,gmv,0,0.0
+Delivered orders,discount,0,0.0
+Delivered orders,delivery_fee,0,0.0
+Delivered orders,promo_code,259991,82.021
+Delivered orders,promised_minutes,0,0.0
+Delivered orders,delivered_minutes,0,0.0
+Delivered orders,is_test,0,0.0
+Delivered orders,_raw_row_number,0,0.0
+Delivered orders,created_at_raw,0,0.0
+Delivered orders,is_utc_stamped,0,0.0
+Delivered orders,created_at_ist,0,0.0
+Delivered orders,_source_priority,0,0.0
+Delivered orders,city_clean,0,0.0
+Delivered orders,refund_gmv,0,0.0
+Delivered orders,net_gmv,0,0.0

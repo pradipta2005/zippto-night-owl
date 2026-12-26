@@ -1,0 +1,20 @@
+metric,value
+Raw order rows,340249
+Unique raw order IDs,336547
+Duplicate order IDs,3702
+Duplicate rows removed,3702
+Rows after deduplication,336547
+Raw UTC-stamped rows,102224
+Timestamp parsing failures,0
+Timezone-source mismatches,0
+Distinct raw city labels,13
+City rows standardized after deduplication,101201
+Missing store-city matches,0
+Raw test rows,917
+Unique test orders,900
+Test orders removed after deduplication,900
+Delivered orders after cleaning,316981
+Refund transactions after deduplication,10005
+Refunds linked to delivered orders,10005
+Unmatched refunds,0
+Cancelled orders after cleaning,8661

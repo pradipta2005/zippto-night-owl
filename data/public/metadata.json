@@ -1,0 +1,11 @@
+{
+  "start_date": "2026-09-28",
+  "end_date": "2026-11-22",
+  "launch_date": "2026-09-28",
+  "total_orders": 173726,
+  "night_orders": 29343,
+  "assigned_users_total": 42000,
+  "multi_city_night_buyers": 0,
+  "generated_at_utc": "2026-12-26T07:29:09Z",
+  "data_classification": "public_aggregated_non_identifying"
+}

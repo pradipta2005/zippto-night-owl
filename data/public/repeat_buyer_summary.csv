@@ -1,0 +1,16 @@
+scope,city_clean,period,unique_buyers,repeat_buyers,repeat_rate
+overall,ALL,ALL,37580,31717,0.8439861628525812
+overall_period,ALL,Night,8968,7687,0.8571587867975022
+overall_period,ALL,Day,36352,29155,0.8020191461267606
+city,Bengaluru,ALL,12818,10793,0.8420190357310032
+city_period,Bengaluru,Night,3089,2655,0.8595014567821302
+city_period,Bengaluru,Day,12393,9919,0.8003711772774954
+city,Gurugram,ALL,6776,5711,0.842827626918536
+city_period,Gurugram,Night,1583,1359,0.8584965255843335
+city_period,Gurugram,Day,6557,5237,0.7986884245844136
+city,Hyderabad,ALL,6702,5619,0.8384064458370636
+city_period,Hyderabad,Night,1560,1321,0.8467948717948718
+city_period,Hyderabad,Day,6484,5146,0.7936458975940778
+city,Mumbai,ALL,11284,9594,0.8502304147465438
+city_period,Mumbai,Night,2736,2352,0.8596491228070176
+city_period,Mumbai,Day,10918,8853,0.8108627953837699

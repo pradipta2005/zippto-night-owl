@@ -1,0 +1,3 @@
+stage,refund_rows,negative_rows,refund_value_inr
+Raw,10128,10128,3414789.1399999997
+After deduplication and test removal,10005,10005,3374553.45

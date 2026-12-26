@@ -1,0 +1,10 @@
+stage,status,rows
+Raw,DELIVERED,321328
+Raw,REFUNDED,10128
+Raw,CANCELLED,8793
+After deduplication,DELIVERED,317851
+After deduplication,REFUNDED,10005
+After deduplication,CANCELLED,8691
+After test removal,DELIVERED,316981
+After test removal,REFUNDED,10005
+After test removal,CANCELLED,8661
