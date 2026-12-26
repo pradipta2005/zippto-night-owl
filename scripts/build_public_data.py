@@ -20,7 +20,11 @@ ROOT = Path(__file__).resolve().parents[1]
 PARQUET_PATH = ROOT / "data" / "processed" / "orders_since_launch_economics.parquet"
 ASSIGNMENT_PATH = ROOT / "data" / "raw" / "experiment_assignment.csv"
 CUSTOMER_PATH = ROOT / "data" / "raw" / "customers.csv"
-M4_GROUP_SUMMARY_PATH = ROOT / "reports" / "experiment_group_summary.csv"
+M4_GROUP_SUMMARY_PATH = (
+    ROOT / "reports" / "evidence" / "experiment_group_summary.csv"
+    if (ROOT / "reports" / "evidence" / "experiment_group_summary.csv").exists()
+    else ROOT / "reports" / "experiment_group_summary.csv"
+)
 
 PUBLIC_DIR = ROOT / "data" / "public"
 LAUNCH_DATE = pd.Timestamp("2026-09-28")

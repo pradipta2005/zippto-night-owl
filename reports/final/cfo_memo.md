@@ -98,3 +98,5 @@ The 8-week experiment randomised **42,000 customers** (`21,098` free delivery vs
 - **Documented report discrepancies (source files unchanged):**
   1. **`net_revenue` formula note:** `cost_sheet.json` and the M2 calculation (`src/03_unit_economics.py`) define net revenue as `22% × (GMV − discount) + delivery fee` (matching the processed parquet). However, `reports/unit_economics_methodology.md` contains a text note reading `22% × (GMV − discount − refunded GMV) + delivery fee`.
   2. **Frequency lift rounding:** `reports/experiment_analysis.md` reports `14.8550%` (rounds to `+14.86%`), whereas `reports/12_business_answers.md` Q12 displays `+14.85%`.
+
+*Companion interactive dashboard (five tabs: Overview, Experiment readout, Bonus analysis, Ask the data via **Zippto Intelligence** [`gemini-3.5-flash-lite` with deterministic Python retrieval over 13 approved non-identifying CSVs and automatic deterministic fallback], and synthetic Order explorer): no raw customer/order IDs, SQL execution, or API secrets are exposed.*

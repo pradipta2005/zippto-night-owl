@@ -71,6 +71,8 @@ Built in Streamlit with a warm editorial light theme and responsive layout (`das
 
 - **Overview:** Headline KPI snapshot, Night vs Day paired comparison strip, horizontal diverging city profitability chart, unit-economics cost stack, 24-hour demand & margin profile, weekly operating trend, dynamic chart takeaways, and a **Management readout** brief separating measured findings from proposed tests.
 - **Experiment Readout:** Clearly separates the **City-filterable descriptive ITT summary** (from pre-aggregated `city × week × group` tables retaining zero-order denominators) from **pooled full-sample M4 inferential results**, novelty decay charts (observed vs Poisson model), randomisation/balance checks, and commercial interpretation.
+- **Bonus Analysis:** Mutually exclusive cross-day customer cohorts (`86.31%` of night buyers also order during the day) and a chronologically validated 4-week daily night demand forecast (`14,151` base orders; `7-Day Rolling Mean`, `WAPE = 3.46%`).
+- **Ask the Data (`Zippto Intelligence`):** Hybrid conversational analytics assistant pairing deterministic Python retrieval with the optional Google GenAI (`gemini-2.5-flash`) SDK (configurable via `GEMINI_API_KEY` / `GEMINI_MODEL`, with full deterministic fallback, zero SQL execution, and zero raw ID exposure).
 - **Synthetic Order Explorer:** Interactive search, row-limit selector, formatted preview table, and CSV export powered exclusively by **`250` synthetic `DEMO-*` records**—zero real competition records are exposed.
 
 ---
@@ -86,7 +88,7 @@ Built in Streamlit with a warm editorial light theme and responsive layout (`das
 
 ## AI-Assisted Development and Human Validation
 
-AI assistance (Google Antigravity) was used to audit and refine the Streamlit dashboard, build the public aggregated data layer, draft the CFO memo, and organize project documentation. All analytical figures were checked against the underlying CSVs, audit tables, processed data, and scripts—**AI-generated prose was never treated as the source of truth**. Full details are documented in [`reports/ai_judgment_notes.md`](reports/ai_judgment_notes.md).
+AI assistance (Google Antigravity) was used to audit and refine the Streamlit dashboard, build the public aggregated data layer, draft the CFO memo, and organize project documentation. All analytical figures were checked against the underlying CSVs, audit tables, processed data, and scripts—**AI-generated prose was never treated as the source of truth**. Full details are documented in [`reports/evidence/ai_judgment_notes.md`](reports/evidence/ai_judgment_notes.md).
 
 ---
 
@@ -107,12 +109,12 @@ zippto-night-owl/
 │       ├── metadata.json
 │       └── demo_orders_synthetic.csv
 ├── reports/
-│   ├── cfo_memo.md                 # Executive CFO memorandum (M6)
-│   ├── ai_judgment_notes.md        # AI usage, validation & decisions (M7)
-│   ├── 12_business_answers.md      # M3 SQL answers and queries
-│   ├── experiment_analysis.md      # M4 experiment report
-│   ├── unit_economics_methodology.md
-│   └── experiment_*.csv            # Pooled M4 statistical summary outputs
+│   ├── REPORTS_DIRECTORY_GUIDE.md  # Start-here guide for evaluators
+│   ├── GEMINI_ASSISTANT_IMPLEMENTATION.md
+│   ├── final/                      # Final PDF, DOCX & one-page CFO memo
+│   ├── bonus/                      # Cross-day cohorts, 4-week forecast & audit
+│   ├── evidence/                   # Verified M1–M4 & M7 evidence tables/notes
+│   └── archive/                    # Intermediate dev/reconciliation artifacts
 ├── scripts/
 │   └── build_public_data.py        # Rebuilds & PII-validates data/public/
 ├── sql/
@@ -162,6 +164,8 @@ python src/02_m1_evidence.py
 python src/03_unit_economics.py
 python src/04_business_answers.py
 python src/05_experiment_analysis.py
+python src/06_bonus_cross_day.py
+python src/07_bonus_night_forecast.py
 
 # Regenerate and validate public-safe aggregates + synthetic demo table
 python scripts/build_public_data.py
@@ -205,4 +209,4 @@ Original competition datasets (`data/raw/`) and row-level processed datasets (`d
 ## Links
 
 - **Live Dashboard:** https://zippto-night-owl-j8kknfcjiipqcev2mjf8yd.streamlit.app/
-- **Public Report / CFO Memo:** [`reports/cfo_memo.md`](reports/cfo_memo.md)
+- **Public Report / CFO Memo:** [`reports/final/cfo_memo.md`](reports/final/cfo_memo.md)

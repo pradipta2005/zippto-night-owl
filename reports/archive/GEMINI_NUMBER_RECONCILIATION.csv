@@ -1,0 +1,67 @@
+metric,existing_draft_or_saved_value,freshly_executed_value,source_file_or_query,formula_or_definition,final_recommended_value,status,explanation
+Raw order rows,"340,249","340,249",reports/data_quality_summary.csv,COUNT(*) raw orders.csv,"340,249",PASS,Exact match
+Unique raw order IDs,"336,547","336,547",reports/data_quality_summary.csv,COUNT(DISTINCT order_id) raw,"336,547",PASS,Exact match
+Duplicate order rows removed,"3,702","3,702",reports/data_quality_summary.csv; Q10,Raw rows - unique order IDs,"3,702",PASS,Prefer app over legacy_pos verified in src/01_data_audit.py
+Exact duplicate rows,"1,133","1,133",reports/m1_data_quality_issue_register.csv,Subset of duplicate rows,"1,133",PASS,Subset of 3702; do not add separately
+Raw test rows,917,917,reports/data_quality_summary.csv,is_test=True raw count,917,PASS,Exact match
+Unique test orders removed,900,900,reports/data_quality_summary.csv,is_test=True after dedup,900,PASS,Exact match
+UTC-stamped raw rows,"102,224","102,224",reports/timezone_audit.csv; Q11,source_system=legacy_pos ending Z,"102,224",PASS,Converted to IST (+5h 30m)
+App rows assumed IST,"238,025","238,025",reports/timezone_audit.csv,source_system=app,"238,025",PASS,Exact match
+Timestamp parse failures,0,0,reports/data_quality_summary.csv,Errors parsing created_at,0,PASS,Exact match
+City raw labels -> canonical,"13 -> 4","13 -> 4",reports/city_standardization_audit.csv,Mapped via stores.csv,"13 -> 4",PASS,101201 rows standardized; 0 missing
+Refund rows after dedup,"10,005","10,005",reports/refund_reconciliation.csv,Negative REFUNDED rows,"10,005",PASS,All linked via -R suffix; 0 unmatched
+Refund value raw (INR),"3,414,789.14","3,414,789.14",reports/refund_reconciliation.csv,SUM(ABS(refund)) raw,"₹3,414,789.14",PASS,Exact match
+Refund value after dedup (INR),"3,374,553.45","3,374,553.45",reports/refund_reconciliation.csv,SUM(ABS(refund)) cleaned,"₹3,374,553.45",PASS,Exact match
+Full-period delivered orders (Q1),"316,981","316,981",reports/12_business_answers.csv (Q1),16-week DELIVERED cleaned,"316,981",PASS,Exact match
+Post-launch delivered orders,"173,726","173,726",reports/unit_economics_night_day.csv,28 Sep - 22 Nov 2026,"173,726",PASS,Exact match
+Night delivered orders (Q3),"29,343","29,343",reports/unit_economics_night_day.csv,Hours 00-03 IST,"29,343",PASS,Exact match
+Day delivered orders,"144,383","144,383",reports/unit_economics_night_day.csv,All other hours,"144,383",PASS,Exact match
+Night order share (Q3),16.89%,16.89%,reports/12_business_answers.csv (Q3),29343 / 173726,16.89%,PASS,Exact match
+Bengaluru Net GMV (Q2),"₹32.12M","32,123,771.74",reports/12_business_answers.csv (Q2),32768928.70 - 645156.96,"₹32,123,771.74",PASS,diff=0.0
+Mumbai Net GMV (Q2),"₹29.16M","29,164,027.49",reports/12_business_answers.csv (Q2),29750190.00 - 586162.51,"₹29,164,027.49",PASS,diff=0.0
+Gurugram Net GMV (Q2),"₹17.02M","17,017,372.66",reports/12_business_answers.csv (Q2),17351666.92 - 334294.26,"₹17,017,372.66",PASS,diff=0.0
+Hyderabad Net GMV (Q2),"₹16.82M","16,815,852.52",reports/12_business_answers.csv (Q2),17133019.82 - 317167.30,"₹16,815,852.52",PASS,diff=0.0
+Night AOV (Q4),₹475.08,475.08,reports/12_business_answers.csv (Q4),13940154.26 / 29343,₹475.08,PASS,Exact match
+Day AOV (Q4),₹575.30,575.30,reports/12_business_answers.csv (Q4),83063651.18 / 144383,₹575.30,PASS,Exact match
+Night on-time % (Q5),80.31%,80.31%,reports/12_business_answers.csv (Q5),23566 / 29343,80.31%,PASS,Exact match
+Day on-time % (Q5),66.58%,66.58%,reports/12_business_answers.csv (Q5),96136 / 144383,66.58%,PASS,Exact match
+Night refund rate (Q9),2.72%,2.72%,reports/12_business_answers.csv (Q9),378998.28 / 13940154.26,2.72%,PASS,Exact match
+Day refund rate (Q9),1.81%,1.81%,reports/12_business_answers.csv (Q9),1503782.75 / 83063651.18,1.81%,PASS,Exact match
+Night net revenue / order,₹113.71,113.7096,reports/unit_economics_night_day.csv,0.22*(GMV-disc)+del_fee,₹113.71,PASS,diff=0.0 vs parquet
+Day net revenue / order,₹138.99,138.9863,reports/unit_economics_night_day.csv,0.22*(GMV-disc)+del_fee,₹138.99,PASS,diff=0.0 vs parquet
+Night rider cost / order,₹58.00,58.00,reports/unit_economics_night_day.csv,cost_rider_by_hour.csv,₹58.00,PASS,Exact match
+Day rider cost / order,₹34.81,34.8121,reports/unit_economics_night_day.csv,cost_rider_by_hour.csv,₹34.81,PASS,Exact match
+Packaging cost / order,₹7.00,7.00,data/raw/cost_sheet.json,Fixed per order,₹7.00,PASS,Exact match
+Night variable CM / order,+₹48.71,48.7096,reports/unit_economics_night_day.csv,Net rev - rider - pkg,+₹48.71,PASS,Exact match
+Day variable CM / order,+₹97.17,97.1743,reports/unit_economics_night_day.csv,Net rev - rider - pkg,+₹97.17,PASS,Exact match
+Night fixed store cost total,"₹2,060,800","2,060,800.00",reports/night_store_cost_audit.csv,16*56*2300,"₹2,060,800",PASS,0 zero-order nights
+Night fixed store cost / city,"₹515,200","515,200.00",reports/night_store_cost_audit.csv,4*56*2300,"₹515,200",PASS,4 stores per city confirmed
+Night store cost / order,₹70.23,70.2314,reports/unit_economics_night_day.csv,2060800 / 29343,₹70.23,PASS,Exact match
+Night fully loaded CM / order (Q6),−₹21.52,-21.5218,reports/unit_economics_night_day.csv,Var CM - store cost,−₹21.52,PASS,Exact match
+Day fully loaded CM / order (Q6),+₹97.17,97.1743,reports/unit_economics_night_day.csv,Var CM - 0,+₹97.17,PASS,Exact match
+Night total CM,"−₹631,513","-631,513.43",reports/unit_economics_night_day.csv,SUM(contribution_margin),"−₹631,513",PASS,Exact match
+Day total CM,"+₹14,030,314","14,030,313.76",reports/unit_economics_night_day.csv,SUM(contribution_margin),"+₹14,030,314",PASS,Exact match
+Hyderabad night CM / order (Q7),−₹52.14,-52.1431,reports/unit_economics_night_by_city.csv,Weakest night city,−₹52.14,PASS,Total -₹263896.17
+Gurugram night CM / order,−₹50.65,-50.6547,reports/unit_economics_night_by_city.csv,Largest total loss,−₹50.65,PASS,Total -₹265379.95
+Mumbai night CM / order,−₹9.41,-9.4084,reports/unit_economics_night_by_city.csv,Night CM/order,−₹9.41,PASS,Total -₹84421.58
+Bengaluru night CM / order,−₹1.77,-1.7692,reports/unit_economics_night_by_city.csv,Closest to breakeven,−₹1.77,PASS,Total -₹17815.72
+Night repeat rate (Q8),85.72%,85.72%,reports/12_business_answers.csv (Q8),7687 / 8968,85.72%,PASS,Exact match
+Experiment assigned users (T/C),"21,098 / 20,902","21,098 / 20,902",reports/experiment_group_summary.csv,ITT universe,"21,098 / 20,902",PASS,42000 total
+Experiment night orders (T/C),"15,754 / 13,589","15,754 / 13,589",reports/experiment_group_summary.csv,W1-W8 night orders,"15,754 / 13,589",PASS,Matches weekly CSV sum exactly
+Experiment night buyers (T/C),"4,542 / 4,426","4,542 / 4,426",reports/experiment_group_summary.csv,Unique buyers,"4,542 / 4,426",PASS,Exact match
+Orders per user (T/C),0.7467 / 0.6501,0.746706 / 0.650129,reports/experiment_inference.csv,ITT mean,0.7467 / 0.6501,PASS,Exact match
+Frequency lift % (Q12),+14.86%,14.854998% (Q12: 14.85%),sql/12_business_questions.sql; M4,(T/C - 1)*100,+14.85% (14.8550% 4 d.p.),CORRECTED,Double-rounding M4 14.8550% gave 14.86%; exact 2 d.p. is 14.85%
+Frequency diff (orders/user),+0.0966,+0.096577,reports/experiment_inference.csv,T - C (CI 0.0654-0.1266; p=1.66e-10),+0.0966,PASS,Statistically significant
+Conversion diff (pp),+0.3531 pp,+0.3531 pp,reports/experiment_inference.csv,T - C (CI -0.43 to +1.14; p=0.3773),+0.3531 pp,PASS,Not statistically significant
+AOV diff among buyers,+₹0.99,+₹0.9932,reports/experiment_inference.csv,T - C (CI -4.08 to +6.00; p=0.7291),+₹0.99,PASS,Conditional on buyers; not sig.
+Variable CM / user diff,−₹12.48,-12.4774,reports/experiment_inference.csv,T - C (CI -14.14 to -10.69; p=5.50e-48),−₹12.48,PASS,Statistically significant decline
+Fully loaded CM / user diff,−₹19.17,-19.1711,reports/experiment_inference.csv,T - C (CI -20.56 to -17.84; p=4.88e-174),−₹19.17,PASS,Statistically significant decline
+Randomization ratio p,0.3389,0.338879,reports/experiment_randomization_checks.csv,50:50 binomial/chi-sq,0.3389,PASS,Balanced
+City balance p,0.4925,0.492489,reports/experiment_randomization_checks.csv,Chi-sq,0.4925,PASS,Balanced
+Pre-period orders p,0.8257,0.825681,reports/experiment_preperiod_balance.csv,SMD -0.002149,0.8257,PASS,Balanced
+Pre-period GMV p,0.5337,0.533723,reports/experiment_preperiod_balance.csv,SMD -0.006074,0.5337,PASS,Balanced
+Weekly counts sum (T/C),"16,115 / 14,008 (old note)","15,754 / 13,589",reports/experiment_weekly_effect.csv,SUM(W1..W8),"15,754 / 13,589",CORRECTED,Fresh CSV reconciles exactly to M4 totals
+Weekly lift W1 / W8,+36.57% / -0.03%,+36.5735% / -0.0289%,reports/experiment_weekly_effect.csv,(T/C - 1)*100,+36.57% / -0.03%,PASS,All 8 weeks verified
+Poisson W1 IRR,1.3657,1.365735,reports/experiment_novelty_summary.csv,CI 1.2697-1.4691; p=5.55e-17,1.3657,PASS,Exact match
+Poisson W8 IRR,0.9997,0.999711,reports/experiment_novelty_summary.csv,CI 0.9278-1.0772; p=0.9940,0.9997,PASS,Exact match
+Poisson W8/W1 interaction,0.7320,0.731995,reports/experiment_novelty_summary.csv,CI 0.6684-0.8017; p=1.76e-11,0.7320,PASS,Exact match

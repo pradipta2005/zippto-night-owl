@@ -4,6 +4,12 @@ import html
 import re
 from pathlib import Path
 
+try:
+    from dotenv import load_dotenv
+    load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+except ImportError:
+    pass
+
 import numpy as np
 import pandas as pd
 import plotly.express as px
@@ -1028,6 +1034,11 @@ def load_public_data() -> tuple[dict[str, pd.DataFrame], dict[str, object]]:
     )
 
 
+def _resolve_report_path(subdir: str, filename: str) -> Path:
+    organised = REPORTS_DIR / subdir / filename
+    return organised if organised.exists() else (REPORTS_DIR / filename)
+
+
 @st.cache_data(show_spinner=False)
 def load_m4_reports() -> dict[str, pd.DataFrame]:
     """Load precomputed pooled M4 experiment outputs as the single source of truth."""
@@ -1042,7 +1053,7 @@ def load_m4_reports() -> dict[str, pd.DataFrame]:
     }
     loaded: dict[str, pd.DataFrame] = {}
     for key, filename in files.items():
-        path = REPORTS_DIR / filename
+        path = _resolve_report_path("evidence", filename)
         if path.exists():
             frame = pd.read_csv(path)
             if key == "novelty_model" and frame.columns[0].startswith("Unnamed"):
@@ -2396,16 +2407,484 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+# -----------------------------------------------------------------------------
+# Bonus loaders & renderers (aggregated CSVs only; zero raw IDs)
+# -----------------------------------------------------------------------------
+@st.cache_data(show_spinner=False)
+def load_bonus_reports() -> dict[str, pd.DataFrame]:
+    files = {
+        "cohorts": "bonus_cross_day_cohorts.csv",
+        "city_cohorts": "bonus_cross_day_city.csv",
+        "fc_daily": "bonus_night_forecast_daily.csv",
+        "fc_weekly": "bonus_night_forecast_weekly.csv",
+        "fc_val": "bonus_night_forecast_validation.csv",
+    }
+    loaded: dict[str, pd.DataFrame] = {}
+    for key, fname in files.items():
+        path = _resolve_report_path("bonus", fname)
+        loaded[key] = pd.read_csv(path) if path.exists() else pd.DataFrame()
+    return loaded
+
+
+def render_bonus_analysis(bonus: dict[str, pd.DataFrame]) -> None:
+    cohorts = bonus.get("cohorts", pd.DataFrame())
+    city_cohorts = bonus.get("city_cohorts", pd.DataFrame())
+    fc_daily = bonus.get("fc_daily", pd.DataFrame())
+    fc_weekly = bonus.get("fc_weekly", pd.DataFrame())
+    fc_val = bonus.get("fc_val", pd.DataFrame())
+
+    # ---- BONUS 1: Cross-day customer cohorts ----
+    section_header(
+        "Bonus 1 — Cross-day behaviour of night users",
+        "Post-launch window (28 Sep – 22 Nov 2026, IST) · mutually exclusive customer cohorts · descriptive",
+        margin_top="0.1rem",
+    )
+    if cohorts.empty:
+        st.info("Cross-day cohort files not found. Run `python src/06_bonus_cross_day.py`.")
+    else:
+        c_map = cohorts.set_index("cohort")
+        cross_c = int(c_map.loc["Cross-period", "customers"])
+        night_only_c = int(c_map.loc["Night-only", "customers"])
+        day_only_c = int(c_map.loc["Day-only", "customers"])
+        total_c = cross_c + night_only_c + day_only_c
+        night_buyers = cross_c + night_only_c
+        cross_share_night = cross_c / night_buyers if night_buyers else np.nan
+        pre_night_pct = (
+            (c_map.loc["Cross-period", "prelaunch_active_customers"] + c_map.loc["Night-only", "prelaunch_active_customers"])
+            / night_buyers
+            if night_buyers
+            else np.nan
+        )
+
+        bc = st.columns(4, gap="small")
+        b_cards = [
+            ("Cross-period share of night buyers", percent(cross_share_night, 2), f"{cross_c:,} of {night_buyers:,} night buyers", "pos"),
+            ("Cross-period customers", f"{cross_c:,}", f"{cross_c / total_c:.1%} of {total_c:,} active customers", "neutral"),
+            ("Night-only customers", f"{night_only_c:,}", f"{night_only_c / total_c:.2%} of active customers", "neutral"),
+            ("Pre-launch active (night buyers)", percent(pre_night_pct, 2), "Ordered before 28 Sep 2026", "neutral"),
+        ]
+        for col, (lbl, val, note, tone) in zip(bc, b_cards):
+            with col:
+                st.markdown(metric_card(lbl, val, note, tone=tone), unsafe_allow_html=True)
+
+        bl, br = st.columns([1.05, 0.95], gap="medium")
+        with bl:
+            with st.container(border=True):
+                panel_heading("Cohort mix by city", "Customer count by mutually exclusive cohort")
+                if not city_cohorts.empty:
+                    fig_cc = px.bar(
+                        city_cohorts,
+                        x="city_clean",
+                        y="customers",
+                        color="cohort",
+                        barmode="stack",
+                        color_discrete_map={"Cross-period": NIGHT, "Day-only": DAY, "Night-only": EARLY},
+                        labels={"city_clean": "", "customers": "Unique customers", "cohort": "Cohort"},
+                    )
+                    fig_cc.update_yaxes(tickformat=",.0f")
+                    style_figure(fig_cc, 285)
+                    st.plotly_chart(fig_cc, use_container_width=True, config={"displayModeBar": False})
+                    chart_takeaway("<strong>Takeaway:</strong> Across all four cities, most night buyers are also daytime Zippto customers—not an isolated segment.")
+        with br:
+            with st.container(border=True):
+                panel_heading("Cohort economics summary", "Orders, average GMV and cumulative CM per customer")
+                disp_c = pd.DataFrame(
+                    {
+                        "Cohort": cohorts["cohort"],
+                        "Customers": cohorts["customers"].map(lambda x: f"{int(x):,}"),
+                        "% Active": cohorts["customer_share_pct"].map(lambda x: f"{x:.2f}%"),
+                        "Night ord.": cohorts["night_orders"].map(lambda x: f"{int(x):,}"),
+                        "Day ord.": cohorts["day_orders"].map(lambda x: f"{int(x):,}"),
+                        "Avg GMV/cust": cohorts["avg_gmv_per_cust_inr"].map(lambda x: money(x, 0)),
+                        "Avg CM/cust": cohorts["avg_cm_per_cust_inr"].map(lambda x: money(x, 2, signed=True)),
+                    }
+                )
+                st.dataframe(disp_c, use_container_width=True, hide_index=True, height=160)
+                st.markdown(
+                    '<div class="footnote" style="margin-top:0.5rem">'
+                    "Descriptive observational analysis only—does not prove incremental demand due to selection bias. "
+                    "Source: <code>reports/bonus_cross_day_cohorts.csv</code>."
+                    "</div>",
+                    unsafe_allow_html=True,
+                )
+
+    # ---- BONUS 2: Four-week night demand forecast ----
+    section_header(
+        "Bonus 2 — Four-week night demand forecast (historical-origin)",
+        "23 Nov – 20 Dec 2026 (28 days from 22 Nov 2026 data cutoff) · 42-day train / 14-day holdout validation",
+        margin_top="1.5rem",
+    )
+    if fc_daily.empty or fc_val.empty:
+        st.info("Forecast files not found. Run `python src/07_bonus_night_forecast.py`.")
+    else:
+        best_row = fc_val.iloc[0]
+        tot_base = float(fc_daily["base_forecast"].sum())
+        tot_low80 = float(fc_weekly["low_80_orders"].sum()) if not fc_weekly.empty else np.nan
+        tot_high80 = float(fc_weekly["high_80_orders"].sum()) if not fc_weekly.empty else np.nan
+
+        fc_cols = st.columns(3, gap="small")
+        fc_cards = [
+            ("4-week base forecast", f"{tot_base:,.0f}", f"~{tot_base / 28:.1f} night orders / day", "neutral"),
+            ("Selected model", str(best_row["model"]), f"Test WAPE {best_row['wape_pct']:.2f}% · MAE {best_row['mae_orders_per_day']:.2f}/day", "pos"),
+            ("Weekly base orders", f"{tot_base / 4:,.0f}", f"Indicative range (FW1–FW4): {fc_weekly['low_80_orders'].iloc[0]:,.0f}–{fc_weekly['high_80_orders'].iloc[0]:,.0f}/wk", "neutral"),
+        ]
+        for col, (lbl, val, note, tone) in zip(fc_cols, fc_cards):
+            with col:
+                st.markdown(metric_card(lbl, val, note, tone=tone), unsafe_allow_html=True)
+
+        fl, fr = st.columns([1.15, 0.85], gap="medium")
+        with fl:
+            with st.container(border=True):
+                panel_heading("Daily night order forecast (indicative recent-volatility ranges)", "Non-negative ranges from 7-day sample std · not calibrated PIs · 23 Nov – 20 Dec 2026")
+                fig_fc = go.Figure()
+                fig_fc.add_trace(go.Scatter(x=fc_daily["forecast_date"], y=fc_daily["high_95"], line=dict(width=0), showlegend=False, hoverinfo="skip"))
+                fig_fc.add_trace(go.Scatter(x=fc_daily["forecast_date"], y=fc_daily["low_95"], fill="tonexty", fillcolor="rgba(201,111,76,0.10)", line=dict(width=0), name="Indicative wide range"))
+                fig_fc.add_trace(go.Scatter(x=fc_daily["forecast_date"], y=fc_daily["high_80"], line=dict(width=0), showlegend=False, hoverinfo="skip"))
+                fig_fc.add_trace(go.Scatter(x=fc_daily["forecast_date"], y=fc_daily["low_80"], fill="tonexty", fillcolor="rgba(201,111,76,0.20)", line=dict(width=0), name="Indicative narrow range"))
+                fig_fc.add_trace(go.Scatter(x=fc_daily["forecast_date"], y=fc_daily["base_forecast"], mode="lines+markers", line=dict(color=NIGHT_DEEP, width=2.2), marker=dict(size=4.5, color=NIGHT_DEEP), name="Base forecast", hovertemplate="%{x}<br>Base: %{y:.1f} orders<extra></extra>"))
+                fig_fc.update_yaxes(title_text="Night orders / day", range=[0, max(fc_daily["high_95"].max() * 1.12, 600)])
+                style_figure(fig_fc, 290)
+                st.plotly_chart(fig_fc, use_container_width=True, config={"displayModeBar": False})
+                chart_takeaway(
+                    "<strong>Takeaway:</strong> Shaded bands are <strong>indicative recent-volatility ranges</strong> (7-day sample std; "
+                    "14-day holdout coverage was below nominal expectations: 42.9% narrow / 71.4% wide), not calibrated 80%/95% prediction intervals. "
+                    "Ending blanket free delivery may also shift realised demand below trend."
+                )
+        with fr:
+            with st.container(border=True):
+                panel_heading("Model validation (14-day holdout)", "Lower MAE & WAPE indicate better accuracy")
+                st.dataframe(
+                    fc_val.rename(
+                        columns={
+                            "model": "Model",
+                            "mae_orders_per_day": "MAE / day",
+                            "wape_pct": "WAPE (%)",
+                            "rmse_orders_per_day": "RMSE / day",
+                        }
+                    )[["Model", "MAE / day", "WAPE (%)", "RMSE / day"]],
+                    use_container_width=True,
+                    hide_index=True,
+                    height=175,
+                )
+                if not fc_weekly.empty:
+                    st.markdown('<div class="panel-title" style="margin-top:0.75rem;font-size:0.86rem">Weekly aggregated forecast</div>', unsafe_allow_html=True)
+                    st.dataframe(
+                        pd.DataFrame(
+                            {
+                                "Week": fc_weekly["forecast_week"],
+                                "Dates": fc_weekly["start_date"] + " → " + fc_weekly["end_date"],
+                                "Base": fc_weekly["base_orders"].map(lambda x: f"{x:,.0f}"),
+                                "Indicative narrow range": fc_weekly.apply(lambda r: f"{r['low_80_orders']:,.0f}–{r['high_80_orders']:,.0f}", axis=1),
+                            }
+                        ),
+                        use_container_width=True,
+                        hide_index=True,
+                        height=175,
+                    )
+
+
+def answer_data_question(
+    question: str,
+    op_agg: pd.DataFrame,
+    m4: dict[str, pd.DataFrame],
+    bonus: dict[str, pd.DataFrame],
+) -> tuple[str, str, str]:
+    """Controlled, allowlisted rule-based analytical Q&A (no SQL exec, no API, no IDs)."""
+    q = question.strip().lower()
+    if not q:
+        return ("Please enter a business question.", "Help", "—")
+
+    night = op_agg[op_agg["is_night"]]
+    day = op_agg[~op_agg["is_night"]]
+    ns = summarise_agg(night)
+    ds = summarise_agg(day)
+    inf = m4.get("inference", pd.DataFrame())
+    nov = m4.get("novelty_summary", pd.DataFrame())
+    wk_eff = m4.get("weekly_effect", pd.DataFrame())
+    cohorts = bonus.get("cohorts", pd.DataFrame())
+    fc_daily = bonus.get("fc_daily", pd.DataFrame())
+    fc_val = bonus.get("fc_val", pd.DataFrame())
+
+    # 1. Worst night city
+    if ("city" in q) and any(k in q for k in ["worst", "weakest", "most negative", "lowest", "loses the most", "most money", "biggest loss", "highest loss"]):
+        ct = night.groupby("city_clean", as_index=False).agg(orders=("orders", "sum"), cm=("contribution_margin_sum", "sum"))
+        ct["cm_order"] = ct["cm"] / ct["orders"]
+        ct = ct.sort_values("cm_order")
+        w, g = ct.iloc[0], ct.sort_values("cm").iloc[0]
+        return (
+            f"**{w['city_clean']}** has the most negative night contribution margin per order at "
+            f"**{money(w['cm_order'], 2)}/order** ({int(w['orders']):,} orders; {money(w['cm'], 0)} total). "
+            f"**{g['city_clean']}** has the largest total rupee loss ({money(g['cm'], 0)}).",
+            "Observed · Post-launch",
+            "data/public/operating_aggregates.csv (reconciled to M2 Q7)",
+        )
+
+    # 2. Forecast / next four weeks
+    if any(k in q for k in ["forecast", "next four", "next 4", "expected night", "predict", "upcoming"]):
+        if fc_daily.empty or fc_val.empty:
+            return ("Forecast data is not currently loaded.", "Unavailable", "—")
+        tot = float(fc_daily["base_forecast"].sum())
+        best = fc_val.iloc[0]
+        return (
+            f"The **historical-origin forecast** from the 22 Nov 2026 data cutoff for **23 Nov – 20 Dec 2026 (28 days)** "
+            f"is **{tot:,.0f} night orders** (~{tot / 28:.1f}/day; ~{tot / 4:,.0f}/week). Selected model: **{best['model']}** "
+            f"(14-day chronological holdout **WAPE = {best['wape_pct']:.2f}%**, MAE = {best['mae_orders_per_day']:.2f}/day). "
+            f"*Ranges shown in the dashboard are indicative recent-volatility ranges (7-day sample std; holdout coverage was below nominal expectations at 42.9% narrow / 71.4% wide), not calibrated prediction intervals.*"
+            f" *Assumes stable pricing/store policies, not guaranteed demand.*",
+            "Forecast · Bonus 2 (historical-origin)",
+            "reports/bonus_night_forecast_daily.csv; bonus_night_forecast_validation.csv",
+        )
+
+    # 3. Cross-day / both night and day
+    if any(k in q for k in ["both", "cross-day", "cross day", "cross-period", "night and day customer", "also order"]):
+        if cohorts.empty:
+            return ("Cross-day cohort data is not currently loaded.", "Unavailable", "—")
+        cm = cohorts.set_index("cohort")
+        cross_c = int(cm.loc["Cross-period", "customers"])
+        no_c = int(cm.loc["Night-only", "customers"])
+        do_c = int(cm.loc["Day-only", "customers"])
+        nb = cross_c + no_c
+        return (
+            f"**{cross_c:,} customers** ordered both at night and during the day during the 8-week post-launch window—"
+            f"representing **{100 * cross_c / nb:.2f}%** of all {nb:,} night buyers. "
+            f"Only **{no_c:,}** were night-only, while **{do_c:,}** were day-only. "
+            f"*Descriptive observational finding—does not imply incremental demand.*",
+            "Observed · Bonus 1",
+            "reports/bonus_cross_day_cohorts.csv",
+        )
+
+    # 4. Novelty / week 8 / over eight weeks
+    if any(k in q for k in ["novelty", "week 8", "fade", "last", "eight weeks", "8 weeks", "decay"]):
+        if wk_eff.empty or nov.empty:
+            return ("Novelty output is not currently loaded.", "Unavailable", "—")
+        w1 = float(wk_eff.loc[wk_eff["week"] == 1, "lift_pct"].iloc[0])
+        w8 = float(wk_eff.loc[wk_eff["week"] == 8, "lift_pct"].iloc[0])
+        nr1, nr8, nri = nov.iloc[0], nov.iloc[1], nov.iloc[2]
+        return (
+            f"Observed free-delivery frequency lift faded from **{w1:+.2f}% in Week 1** to **{w8:+.2f}% in Week 8**. "
+            f"Poisson model (customer-clustered robust SEs): Week 1 IRR = **{nr1['rate_ratio']:.4f}** (p = {fmt_pvalue(nr1['p_value'])}), "
+            f"Week 8 IRR = **{nr8['rate_ratio']:.4f}** (p = {fmt_pvalue(nr8['p_value'])}), "
+            f"Week 8 vs Week 1 interaction = **{nri['rate_ratio']:.4f}** (p = {fmt_pvalue(nri['p_value'])}).",
+            "Inferential · M4",
+            "reports/experiment_weekly_effect.csv; reports/experiment_novelty_summary.csv",
+        )
+
+    # 5. Free delivery conversion
+    if "conversion" in q and any(k in q for k in ["free", "delivery", "experiment", "improve"]):
+        r = inf[inf["metric"].str.lower().str.startswith("conversion")].iloc[0]
+        return (
+            f"No statistically significant conversion lift was detected. Free delivery converted at **{r['treatment']:.2f}%** vs "
+            f"**{r['control']:.2f}%** control (**{r['difference']:+.4f} pp**, 95% CI: {r['ci_lower']:.2f} to +{r['ci_upper']:.2f} pp, "
+            f"**p = {fmt_pvalue(r['p_value'])}**). Denominator retains all 42,000 assigned users.",
+            "Inferential · M4",
+            "reports/experiment_inference.csv",
+        )
+
+    # 6. Experiment CM / frequency lift / free delivery overall
+    if any(k in q for k in ["free delivery", "experiment", "lift", "promotion", "variable cm"]):
+        rf = inf[inf["metric"].str.lower().str.startswith("night orders")].iloc[0]
+        rv = inf[inf["metric"].str.lower().str.startswith("variable cm")].iloc[0]
+        rc = inf[inf["metric"].str.lower().str.startswith("fully loaded cm")].iloc[0]
+        lift = rf["difference"] / rf["control"] * 100
+        return (
+            f"Free delivery lifted night order frequency by **+{lift:.2f}%** ({rf['difference']:+.4f} orders/user, p = {fmt_pvalue(rf['p_value'])}) "
+            f"but **reduced variable CM by {money(rv['difference'], 2)}/user** (p = {fmt_pvalue(rv['p_value'])}) and "
+            f"**fully loaded CM by {money(rc['difference'], 2)}/user** (p = {fmt_pvalue(rc['p_value'])}).",
+            "Inferential · M4",
+            "reports/experiment_inference.csv",
+        )
+
+    # 7. AOV comparison
+    if "aov" in q or "average order value" in q or "basket" in q:
+        return (
+            f"Night AOV is **{money(ns['aov'], 2)}** vs daytime AOV of **{money(ds['aov'], 2)}**—"
+            f"a difference of **{money(ns['aov'] - ds['aov'], 2, signed=True)}** per order "
+            f"(gross GMV ÷ delivered orders, post-launch window).",
+            "Observed · Post-launch",
+            "data/public/operating_aggregates.csv (reconciled to M2 Q4)",
+        )
+
+    # 8. Refund rate
+    if "refund" in q:
+        return (
+            f"Night refund rate is **{percent(ns['refund_rate'], 2)}** vs daytime **{percent(ds['refund_rate'], 2)}** "
+            f"(+{(ns['refund_rate'] - ds['refund_rate']) * 100:.2f} pp higher at night). "
+            f"Definition: linked refund value ÷ gross GMV.",
+            "Observed · Post-launch",
+            "data/public/operating_aggregates.csv (reconciled to M2 Q9)",
+        )
+
+    # 9. On-time / SLA
+    if "on-time" in q or "on time" in q or "sla" in q:
+        return (
+            f"Night on-time delivery is **{percent(ns['on_time_rate'], 2)}** vs daytime **{percent(ds['on_time_rate'], 2)}** "
+            f"(+{(ns['on_time_rate'] - ds['on_time_rate']) * 100:.2f} pp higher at night). "
+            f"*No contractual SLA target is included in the dataset.*",
+            "Observed · Post-launch",
+            "data/public/operating_aggregates.csv (reconciled to M2 Q5)",
+        )
+
+    # 10. Night loss / contribution margin per order
+    if any(k in q for k in ["lose", "loss", "margin", "profit", "profitable", "cm"]):
+        return (
+            f"Night Owl loses **{money(ns['cm_order'], 2)}/order** on a fully loaded basis "
+            f"(**{money(ns['cm_total'], 0)}** total across {int(ns['orders']):,} orders), compared with "
+            f"**{money(ds['cm_order'], 2, signed=True)}/order** during daytime. "
+            f"Night variable CM before fixed store cost (`₹2,300/store-night`) is positive at **+₹48.71/order**.",
+            "Observed · Post-launch",
+            "data/public/operating_aggregates.csv (reconciled to M2 Q6)",
+        )
+
+    return (
+        "I can only answer verified questions supported by the project's aggregated outputs (no arbitrary SQL or invented estimates). "
+        "Try asking about: **worst night city**, **night loss per order**, **night vs day AOV**, **refund rate**, "
+        "**on-time delivery**, **free-delivery conversion**, **Week 8 novelty decay**, **cross-day customers**, or the **4-week night forecast**.",
+        "Unsupported question",
+        "—",
+    )
+
+
+def render_ask_data(op_agg: pd.DataFrame, m4: dict[str, pd.DataFrame], bonus: dict[str, pd.DataFrame]) -> None:
+    import sys as _sys
+    _dash_dir = str(Path(__file__).resolve().parent)
+    if _dash_dir not in _sys.path:
+        _sys.path.insert(0, _dash_dir)
+    from intelligence import ask_zippto_intelligence, load_evidence_bundle, _resolve_api_config
+
+    bundle = _get_cached_intelligence_bundle(load_evidence_bundle)
+    secrets_obj = st.secrets if hasattr(st, "secrets") else None
+    api_key, model_name = _resolve_api_config(secrets_obj)
+
+    if "zi_history" not in st.session_state:
+        st.session_state["zi_history"] = []
+    if "zi_gemini_verified" not in st.session_state:
+        st.session_state["zi_gemini_verified"] = False
+
+    if st.session_state["zi_gemini_verified"]:
+        status_text = f"Gemini connected · {model_name}"
+        status_color = "#3D6954"
+        status_bg = "#EEF3F0"
+    elif api_key:
+        status_text = f"Gemini configured (standby) · {model_name}"
+        status_color = "#6E5A36"
+        status_bg = "#F7F3EA"
+    else:
+        status_text = "Deterministic mode · verified evidence only"
+        status_color = "#535D57"
+        status_bg = "#ECEAE2"
+
+    st.markdown(
+        f'<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;'
+        f'padding:0.2rem 0 0.85rem;border-bottom:1px solid #E2E0D7;margin-bottom:0.9rem">'
+        f'<div>'
+        f'<div style="font-family:Manrope,sans-serif;font-size:1.25rem;font-weight:800;color:#1F2A27;letter-spacing:-0.03em">Zippto Intelligence</div>'
+        f'<div style="font-size:0.8rem;color:#6C756F;margin-top:0.12rem">Your conversational business analytics assistant · Data cutoff: 22 Nov 2026 (IST)</div>'
+        f'</div>'
+        f'<div style="font-size:0.69rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;'
+        f'color:{status_color};background:{status_bg};border:1px solid #D8D6CC;border-radius:6px;padding:0.32rem 0.65rem">'
+        f'{html.escape(status_text)}</div>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+
+    suggestions = [
+        "Where is Night Owl losing money?",
+        "Do night buyers also order during the day?",
+        "Did free delivery improve profitability?",
+        "What is the four-week demand forecast?",
+        "What should management prioritise?",
+    ]
+
+    pending_q: str | None = None
+    if not st.session_state["zi_history"]:
+        st.caption("Suggested questions:")
+        s_cols = st.columns(len(suggestions), gap="small")
+        for idx, sq in enumerate(suggestions):
+            if s_cols[idx].button(sq, key=f"zi_sug_{idx}", use_container_width=True):
+                pending_q = sq
+
+    # Render conversation history
+    for turn_idx, item in enumerate(st.session_state["zi_history"]):
+        with st.chat_message("user"):
+            st.markdown(item["q"])
+        with st.chat_message("assistant"):
+            st.markdown(item["a"])
+            meta_badges = " · ".join(item.get("labels", [])) or "Observed"
+            with st.expander(f"Evidence & sources ({meta_badges})", expanded=False):
+                if item.get("sources"):
+                    st.markdown("**Sources:** " + ", ".join(f"`{s}`" for s in item["sources"]))
+                if item.get("coverage"):
+                    st.markdown(f"**Coverage:** {item['coverage']}")
+                if item.get("definition"):
+                    st.markdown(f"**Definitions:** {item['definition']}")
+                mode_note = (
+                    f"Synthesized by `{item.get('model_name', '')}` from verified Python evidence."
+                    if item.get("mode") == "gemini"
+                    else "Deterministic response from verified aggregated outputs."
+                )
+                st.caption(mode_note)
+                st.code(item["a"], language="markdown")
+
+    # Input bar
+    typed_q = st.chat_input("Ask anything about Night Owl's performance, customers, cities or experiments...")
+    if typed_q and typed_q.strip():
+        pending_q = typed_q.strip()
+
+    if pending_q:
+        with st.spinner("Retrieving verified evidence…"):
+            resp = ask_zippto_intelligence(
+                pending_q,
+                bundle,
+                history=st.session_state["zi_history"],
+                secrets=secrets_obj,
+            )
+        if resp.mode == "gemini":
+            st.session_state["zi_gemini_verified"] = True
+        st.session_state["zi_history"].append(
+            {
+                "q": pending_q,
+                "a": resp.answer_markdown,
+                "labels": resp.evidence_labels,
+                "sources": resp.sources,
+                "coverage": resp.coverage,
+                "definition": resp.definition,
+                "mode": resp.mode,
+                "model_name": resp.model_name,
+            }
+        )
+        st.rerun()
+
+    if st.session_state["zi_history"]:
+        c_l, _ = st.columns([0.2, 0.8])
+        with c_l:
+            if st.button("Clear conversation", key="clear_zi", use_container_width=True):
+                st.session_state["zi_history"] = []
+                st.rerun()
+
+
+@st.cache_data(show_spinner=False)
+def _get_cached_intelligence_bundle(_loader_fn):
+    return _loader_fn()
+
+
 # Tabs
-overview_tab, experiment_tab, explorer_tab = st.tabs(
-    ["Overview", "Experiment readout", "Order explorer (demo)"]
+overview_tab, experiment_tab, bonus_tab, ask_tab, explorer_tab = st.tabs(
+    ["Overview", "Experiment readout", "Bonus analysis", "Ask the data", "Order explorer (demo)"]
 )
+
+bonus_reports = load_bonus_reports()
 
 with overview_tab:
     render_overview(view, hour_options, m4_reports)
 
 with experiment_tab:
     render_experiment(exp_city, exp_week, selected_cities, city_options, m4_reports)
+
+with bonus_tab:
+    render_bonus_analysis(bonus_reports)
+
+with ask_tab:
+    render_ask_data(op_agg, m4_reports, bonus_reports)
 
 with explorer_tab:
     render_explorer(demo_df, selected_cities, selected_hours, selected_weeks, selected_groups)

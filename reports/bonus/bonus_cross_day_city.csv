@@ -1,0 +1,13 @@
+city_clean,cohort,customers,city_customer_share_pct,night_orders,day_orders,total_orders,avg_gmv_per_cust_inr,prelaunch_active_pct
+Bengaluru,Cross-period,2664,20.78,8702,10527,19229,3843.13,91.07
+Bengaluru,Day-only,9729,75.9,0,38152,38152,2248.23,89.54
+Bengaluru,Night-only,425,3.32,1368,0,1368,1547.79,61.41
+Gurugram,Cross-period,1364,20.13,4506,5236,9742,3760.34,90.32
+Gurugram,Day-only,5193,76.64,0,20534,20534,2288.58,89.93
+Gurugram,Night-only,219,3.23,733,0,733,1543.22,58.45
+Hyderabad,Cross-period,1342,20.02,4357,5253,9610,3788.17,90.61
+Hyderabad,Day-only,5142,76.72,0,20328,20328,2278.56,89.61
+Hyderabad,Night-only,218,3.25,704,0,704,1527.28,63.3
+Mumbai,Cross-period,2370,21.0,7765,9826,17591,3934.02,91.05
+Mumbai,Day-only,8548,75.75,0,34527,34527,2323.82,90.38
+Mumbai,Night-only,366,3.24,1208,0,1208,1536.99,59.02

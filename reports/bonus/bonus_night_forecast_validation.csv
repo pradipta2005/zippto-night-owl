@@ -1,0 +1,5 @@
+model,train_days,test_days,mae_orders_per_day,wape_pct,rmse_orders_per_day
+7-Day Rolling Mean,42,14,17.54,3.46,24.71
+Day-of-Week Average,42,14,23.4,4.61,29.34
+OLS Trend + Day-of-Week,42,14,23.6,4.65,26.7
+Historical Mean (baseline),42,14,25.05,4.94,30.79

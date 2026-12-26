@@ -1,0 +1,4 @@
+cohort,customers,customer_share_pct,night_orders,day_orders,total_orders,avg_night_orders_per_cust,avg_day_orders_per_cust,avg_total_orders_per_cust,avg_gmv_per_cust_inr,avg_cm_per_cust_inr,total_repeat_rate_pct,night_repeat_rate_pct,day_repeat_rate_pct,prelaunch_active_customers,prelaunch_active_pct
+Cross-period,7740,20.6,25330,30842,56172,3.2726,3.9848,7.2574,3846.84,317.14,100.0,85.8,80.41,7032,90.85
+Day-only,28612,76.14,0,113541,113541,0.0,3.9683,3.9683,2283.59,385.71,80.14,,80.14,25715,89.87
+Night-only,1228,3.27,4013,0,4013,3.2679,0.0,3.2679,1540.12,-74.85,85.18,85.18,,743,60.5
